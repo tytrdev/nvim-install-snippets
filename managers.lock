@@ -1,0 +1,6 @@
+{
+  "neovim": { "version": "v0.12.6" },
+  "lazy": { "repo": "folke/lazy.nvim", "version": "v11.17.5", "commit": "85c7ff3711b730b4030d03144f6db6375044ae82" },
+  "vim-plug": { "repo": "junegunn/vim-plug", "version": "0.15.0", "commit": "4c4e56b5f7384369927a075804b6a17de7644edd" },
+  "mini.deps": { "repo": "nvim-mini/mini.deps", "version": "v0.18.0", "commit": "dc7c0c9ee6c44d968a7ea7ed48fdac25754f3bfc" }
+}

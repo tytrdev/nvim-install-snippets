@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs the generator under headless Neovim. Set NVIM_BIN to use another binary.
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+exec "${NVIM_BIN:-nvim}" --clean -l "$root/lua/install_snippets/cli.lua" "$@"
