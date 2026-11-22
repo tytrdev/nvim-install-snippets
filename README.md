@@ -3,7 +3,7 @@
 Generates Neovim plugin-manager install snippets (lazy.nvim, vim.pack, vim-plug,
 mini.deps) from a declarative `install.spec.lua`. See [SPEC.md](SPEC.md) for the
 MVP spec. Status: all four emitters, README injection, `generate`/`check` and
-local `verify` work. The GitHub Action is not built yet.
+`verify` and the GitHub Action work.
 
 Pure Lua, run by headless Neovim (`nvim -l`). No other dependencies.
 
@@ -90,6 +90,44 @@ Nothing touches the network on a warm run. A per-run gitconfig rewrites
 Snippets run exactly as generated, and a repo missing from the cache fails
 loudly instead of silently reaching the network. All jobs run in parallel. On
 the fixture, verify takes about 1.2 s warm and about 4 s cold.
+
+## GitHub Action
+
+```yaml
+on: [push, pull_request]
+jobs:
+  install-snippets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: OWNER/nvim-install-snippets@v1
+```
+
+The action installs the pinned Neovim and caches it and the git mirrors. It
+then runs `generate` and `verify`, writing the timings to the job summary. It
+fails when:
+
+- `generate` takes longer than `generate-budget-ms` (default 1000)
+- `verify` takes longer than `verify-budget-ms` (default 15000), checked only
+  on a warm cache
+- the README is out of date
+
+Inputs: `spec`, `readme`, `plugin`, `verify` (default `true`), the two budgets,
+and `mode`:
+
+- `check` (default): fail if the README is out of date.
+- `commit`: push the regenerated README to the current branch. Needs
+  `permissions: contents: write`.
+- `pr`: open or update a pull request with it. Needs `contents: write` and
+  `pull-requests: write`.
+
+Neither `commit` nor `pr` updates anything if generate or verify failed.
+
+This repo runs the action on its own fixture in `.github/workflows/ci.yml`. A
+nightly job (`nightly.yml`) runs `scripts/bump-lock.lua` to move
+`managers.lock` to the latest release of Neovim and each manager, then verifies
+against the new pins. If they pass, it opens a pull request with the bump; if
+not, it opens an issue.
 
 To preview without touching the README:
 

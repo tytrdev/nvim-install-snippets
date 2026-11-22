@@ -1,0 +1,27 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  self-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # The action installs the pinned Neovim, then checks the fixture README
+      # and verifies every fixture snippet under the pinned managers.
+      - uses: ./
+        with:
+          spec: fixture/install.spec.lua
+          readme: fixture/README.md
+          plugin: fixture/fixture.nvim
+
+      - name: Unit tests
+        run: make test

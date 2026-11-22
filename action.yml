@@ -1,0 +1,72 @@
+name: nvim-install-snippets
+description: Generate Neovim plugin-manager install snippets into the README and verify each one installs and loads.
+branding:
+  icon: package
+  color: green
+
+inputs:
+  spec:
+    description: Path to the spec file.
+    default: install.spec.lua
+  readme:
+    description: README to update between the install markers.
+    default: README.md
+  plugin:
+    description: Plugin source directory to install during verify.
+    default: .
+  mode:
+    description: "What to do when the README is out of date: check (fail), commit (push to the current branch) or pr (open a pull request)."
+    default: check
+  verify:
+    description: Install every snippet under its pinned manager and check it loads.
+    default: "true"
+  generate-budget-ms:
+    description: Fail if generate takes longer than this.
+    default: "1000"
+  verify-budget-ms:
+    description: Fail if verify takes longer than this on a warm cache.
+    default: "15000"
+  token:
+    description: Token used for commit and pr modes.
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Read pins
+      id: pins
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/scripts/pins.sh" "${{ inputs.spec }}"'
+
+    - name: Cache Neovim
+      id: nvim-cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.local/share/nvim-install-snippets/nvim-${{ steps.pins.outputs.nvim }}
+        key: nis-nvim-${{ runner.os }}-${{ runner.arch }}-${{ steps.pins.outputs.nvim }}
+
+    - name: Install Neovim
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/scripts/install-nvim.sh" "${{ steps.pins.outputs.nvim }}"'
+
+    - name: Cache git mirrors
+      id: git-cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/nvim-install-snippets
+        key: nis-git-${{ steps.pins.outputs.key }}
+        restore-keys: nis-git-
+
+    - name: Generate and verify
+      shell: bash
+      env:
+        NIS_SPEC: ${{ inputs.spec }}
+        NIS_README: ${{ inputs.readme }}
+        NIS_PLUGIN: ${{ inputs.plugin }}
+        NIS_MODE: ${{ inputs.mode }}
+        NIS_VERIFY: ${{ inputs.verify }}
+        NIS_GENERATE_BUDGET_MS: ${{ inputs.generate-budget-ms }}
+        NIS_VERIFY_BUDGET_MS: ${{ inputs.verify-budget-ms }}
+        NIS_WARM: ${{ steps.git-cache.outputs.cache-hit }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: '"$GITHUB_ACTION_PATH/scripts/action.sh"'
