@@ -5,7 +5,12 @@ local gen = require("install_snippets.luagen")
 local mapping = require("install_snippets.mapping")
 local version = require("install_snippets.version")
 
-local M = { name = "mini.deps", comment = "--" }
+local M = { name = "mini.deps", comment = "--", title = "mini.deps", url = "https://github.com/nvim-mini/mini.deps" }
+
+function M.summary(spec)
+  local lazy = spec.lazy and next(spec.lazy) ~= nil
+  return lazy and "Deferred until after startup." or "Loads at startup."
+end
 
 local function shift(lines, n)
   local pad = (" "):rep(n)

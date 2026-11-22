@@ -6,7 +6,16 @@ local gen = require("install_snippets.luagen")
 local mapping = require("install_snippets.mapping")
 local version = require("install_snippets.version")
 
-local M = { name = "vim.pack", comment = "--" }
+local M = {
+  name = "vim.pack",
+  comment = "--",
+  title = "vim.pack",
+  url = "https://neovim.io/doc/user/pack.html#vim.pack",
+}
+
+function M.summary()
+  return "Built into Neovim 0.12+. Loads at startup."
+end
 
 local function url(repo)
   return "https://github.com/" .. repo

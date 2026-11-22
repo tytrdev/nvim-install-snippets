@@ -5,7 +5,12 @@ local gen = require("install_snippets.luagen")
 local mapping = require("install_snippets.mapping")
 local version = require("install_snippets.version")
 
-local M = { name = "vim-plug", comment = '"' }
+local M = { name = "vim-plug", comment = '"', title = "vim-plug", url = "https://github.com/junegunn/vim-plug" }
+
+function M.summary(spec)
+  local t = mapping.trigger_list(spec, { "ft", "cmd" })
+  return t and ("Loads on " .. t:format("or") .. ".") or "Loads at startup."
+end
 
 local function vstr(s)
   return "'" .. s:gsub("'", "''") .. "'"

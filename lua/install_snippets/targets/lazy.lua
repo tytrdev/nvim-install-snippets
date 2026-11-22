@@ -1,9 +1,15 @@
 -- lazy.nvim: every spec field maps directly onto a plugin spec table.
 
 local gen = require("install_snippets.luagen")
+local mapping = require("install_snippets.mapping")
 local version = require("install_snippets.version")
 
-local M = { name = "lazy", comment = "--" }
+local M = { name = "lazy", comment = "--", title = "lazy.nvim", url = "https://github.com/folke/lazy.nvim" }
+
+function M.summary(spec)
+  local t = mapping.trigger_list(spec, { "event", "ft", "cmd", "keys" })
+  return t and ("Lazy-loads on " .. t:format("and") .. ".") or "Loads at startup."
+end
 
 local function field(key)
   return function(value, _, out)

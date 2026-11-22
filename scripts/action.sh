@@ -24,9 +24,16 @@ case "$mode" in check | commit | pr) ;; *) echo "::error::mode must be check, co
 status=0
 echo "## nvim-install-snippets" >> "$summary"
 
+# generate prints "updated <path>" for every file it rewrote: the README and,
+# for the tabs layout, its pages and tab images.
 t0=$(now_ms)
-"$bin" generate --spec "$spec" --readme "$readme"
+gen_out=$("$bin" generate --spec "$spec" --readme "$readme")
 gen_ms=$(( $(now_ms) - t0 ))
+echo "$gen_out"
+updated=()
+while IFS= read -r line; do
+  case "$line" in "updated "*) updated+=("${line#updated }") ;; esac
+done <<< "$gen_out"
 note "- generate: ${gen_ms} ms (budget ${NIS_GENERATE_BUDGET_MS:-1000} ms)"
 budget generate "$gen_ms" "${NIS_GENERATE_BUDGET_MS:-1000}" || status=1
 
@@ -44,15 +51,15 @@ if [ "${NIS_VERIFY:-true}" = "true" ]; then
   { echo; echo '```'; cat "$log"; echo '```'; } >> "$summary"
 fi
 
-if git diff --quiet -- "$readme"; then
+if [ "${#updated[@]}" -eq 0 ]; then
   note "- $readme is up to date"
   exit "$status"
 fi
 
 case "$mode" in
   check)
-    git --no-pager diff -- "$readme" | head -100
-    note "::error::$readme is out of date; run \`nvim-install-snippets generate\` or use mode: commit"
+    git --no-pager diff -- "${updated[@]}" | head -100
+    note "::error::out of date: ${updated[*]}; run \`nvim-install-snippets generate\` or use mode: commit"
     exit 1
     ;;
   commit | pr)
@@ -66,7 +73,7 @@ case "$mode" in
 esac
 
 if [ "$mode" = commit ]; then
-  git add -- "$readme"
+  git add -- "${updated[@]}"
   git commit -q -m "Update install snippets in $readme"
   git push -q
   note "- committed the updated $readme"
@@ -74,7 +81,7 @@ else
   branch="nvim-install-snippets/update-readme"
   base=$(git rev-parse --abbrev-ref HEAD)
   git checkout -q -B "$branch"
-  git add -- "$readme"
+  git add -- "${updated[@]}"
   git commit -q -m "Update install snippets in $readme"
   git push -q -f origin "$branch"
   if [ -z "$(gh pr list --head "$branch" --state open --json number --jq '.[].number')" ]; then

@@ -57,6 +57,25 @@ function M.note(out, comment)
   end
 end
 
+-- Names the lazy triggers a spec uses, for README summaries. Returns a
+-- format string with one %s for the conjunction, or nil when there are none:
+-- "<code>ft</code>, <code>cmd</code> %s keys"
+function M.trigger_list(spec, kinds)
+  local used = {}
+  for _, k in ipairs(kinds) do
+    if spec.lazy and spec.lazy[k] ~= nil then
+      used[#used + 1] = k == "event" and "events" or k == "keys" and "keys" or ("<code>%s</code>"):format(k)
+    end
+  end
+  if #used == 0 then
+    return nil
+  end
+  if #used == 1 then
+    return (used[1]:gsub("%%", "%%%%"))
+  end
+  return table.concat(used, ", ", 1, #used - 1) .. " %s " .. used[#used]
+end
+
 function M.is_unsupported(entry)
   return type(entry) == "table" and entry.kind == UNSUPPORTED
 end

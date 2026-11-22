@@ -74,7 +74,9 @@ local function parse_opts(args, extra)
   return opts
 end
 
--- Returns current README text and what it should be.
+-- Returns every file generate owns: { path, current (nil if missing), wanted }.
+-- The README comes first; tab pages and images (tabs layout) follow, with
+-- paths relative to the README's directory.
 local function build(opts)
   local resolved = snippets.load(opts.spec)
   local lock
@@ -83,26 +85,45 @@ local function build(opts)
     lock = vim.json.decode(text)
   end
   local current = read(opts.readme)
-  local section = readme.section(resolved, snippets.render, lock)
-  return current, readme.inject(current, section, opts.readme)
+  local section, extra = readme.build(resolved, snippets.render, lock, snippets.targets, {
+    readme_name = vim.fs.basename(opts.readme),
+  })
+  local files = { { path = opts.readme, current = current, wanted = readme.inject(current, section, opts.readme) } }
+  local base = vim.fs.dirname(opts.readme)
+  for _, f in ipairs(extra) do
+    local path = (base == "." and "" or (base .. "/")) .. f.path
+    local okc, cur = pcall(read, path)
+    files[#files + 1] = { path = path, current = okc and cur or nil, wanted = f.content }
+  end
+  return files
 end
 
 local function cmd_generate(opts)
-  local current, wanted = build(opts)
-  if current == wanted then
-    io.stdout:write(opts.readme, " is up to date\n")
-    return
+  local changed = 0
+  for _, f in ipairs(build(opts)) do
+    if f.current ~= f.wanted then
+      vim.fn.mkdir(vim.fs.dirname(f.path), "p")
+      local h = assert(io.open(f.path, "wb"))
+      h:write(f.wanted)
+      h:close()
+      io.stdout:write("updated ", f.path, "\n")
+      changed = changed + 1
+    end
   end
-  local f = assert(io.open(opts.readme, "wb"))
-  f:write(wanted)
-  f:close()
-  io.stdout:write("updated ", opts.readme, "\n")
+  if changed == 0 then
+    io.stdout:write(opts.readme, " is up to date\n")
+  end
 end
 
 local function cmd_check(opts)
-  local current, wanted = build(opts)
-  if current ~= wanted then
-    fail(("%s is out of date; run `nvim-install-snippets generate`"):format(opts.readme))
+  local stale = {}
+  for _, f in ipairs(build(opts)) do
+    if f.current ~= f.wanted then
+      stale[#stale + 1] = f.path .. (f.current and "" or " (missing)")
+    end
+  end
+  if #stale > 0 then
+    fail(("out of date: %s; run `nvim-install-snippets generate`"):format(table.concat(stale, ", ")))
   end
 end
 

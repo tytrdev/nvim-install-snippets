@@ -170,6 +170,46 @@ function check.variant_order(v, path, errs)
 end
 M.FIELDS.variant_order = check.variant_order
 
+-- Top-level only: how the README section is laid out.
+--   layout   "accordion" (default) or "tabs"
+--   default  the target shown up top (default: the first target)
+--   dir      where tabs layout writes its pages (default: "docs/install")
+M.LAYOUTS = { accordion = true, tabs = true }
+function check.readme(v, path, errs)
+  if type(v) ~= "table" then
+    errs[#errs + 1] = ("%s: expected a table, got %s"):format(path, type(v))
+    return
+  end
+  for k, val in pairs(v) do
+    if k == "layout" then
+      if not M.LAYOUTS[val] then
+        errs[#errs + 1] = ('%s.layout: expected "accordion" or "tabs", got %s'):format(path, vim.inspect(val))
+      end
+    elseif k == "default" then
+      if not KNOWN_TARGET[val] then
+        errs[#errs + 1] = ("%s.default: unknown target %s (known: %s)"):format(
+          path,
+          vim.inspect(val),
+          table.concat(M.TARGETS, ", ")
+        )
+      end
+    elseif k == "dir" then
+      if type(val) ~= "string" or val == "" or val:find("^/") or val:find("%.%.") then
+        errs[#errs + 1] = ("%s.dir: expected a relative path inside the repo"):format(path)
+      end
+    else
+      errs[#errs + 1] = ('%s: unknown field "%s" (allowed: default, dir, layout)'):format(path, tostring(k))
+    end
+  end
+end
+M.FIELDS.readme = check.readme
+
+-- Variant only: the toggle text for a non-first variant in the README.
+M.VARIANT_FIELDS.label = check.string
+
+-- Fields that apply to the whole spec and never reach a resolved variant.
+local SPEC_ONLY = { variant_order = true, readme = true }
+
 local function sorted_keys(t)
   local keys = {}
   for k in pairs(t) do
@@ -293,11 +333,11 @@ function M.variant_names(raw)
 end
 
 function M.resolve(raw)
-  local out = { names = M.variant_names(raw), variants = {} }
+  local out = { names = M.variant_names(raw), variants = {}, readme = deep_copy(raw.readme or {}) }
   for _, name in ipairs(out.names) do
     local r = {}
     for k in pairs(M.FIELDS) do
-      if k ~= "variant_order" then
+      if not SPEC_ONLY[k] then
         r[k] = deep_copy(raw[k])
       end
     end

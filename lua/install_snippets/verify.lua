@@ -478,6 +478,12 @@ function M.run(opts)
         end
       end
       return out
+    end)(), (function()
+      local titles = {}
+      for name, t in pairs(snippets.targets) do
+        titles[name] = t.title
+      end
+      return titles
     end)()),
   }
 end

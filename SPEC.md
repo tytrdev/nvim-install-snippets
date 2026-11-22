@@ -42,8 +42,15 @@ return {
   config = nil,                 -- optional escape hatch: raw Lua run after setup
   targets = { "lazy", "vim.pack", "vim-plug", "mini.deps" },
   variant_order = nil,          -- optional README order; default is minimal first, then alphabetical
+  readme = {                    -- optional README layout
+    layout = "accordion",       -- or "tabs"
+    default = nil,              -- target shown up top; default is the first target
+    dir = "docs/install",       -- where the tabs layout writes its pages and tab images
+  },
 }
 ```
+
+Variants can also set `label`, the toggle text shown for that variant in the README (default: its name).
 
 Validation rules: repo is required, and there must be at least one variant. Unknown fields cause an error. Each variant can override any top-level field.
 

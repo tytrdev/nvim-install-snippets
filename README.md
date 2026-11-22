@@ -53,6 +53,23 @@ nvim-install-snippets generate   # write snippets between the markers
 nvim-install-snippets check      # exit 1 if the README is out of date
 ```
 
+### Layout
+
+Two layouts, set with `readme = { layout = ... }` in the spec. Both show one
+manager up top: `readme.default`, or the first target if that isn't set.
+
+- `accordion` (the default): the top manager's snippet is inline, and each
+  other manager gets its own collapsible section with a one-line summary of
+  how it loads the plugin.
+- `tabs`: a row of GitHub-style tab images with the top manager inline. Every
+  other tab is a generated page under `readme.dir` (default `docs/install`)
+  with the same tab row. GitHub strips everything that could switch content
+  in place, so a tab click opens a page. `generate` writes the pages and the
+  tab images, which have light and dark versions, and `check` covers them too.
+
+Within a manager, the first variant is shown directly and the others sit in
+nested toggles labelled with the variant's `label`.
+
 Variants appear with `minimal` first, then alphabetically. To choose the
 order, add `variant_order = { "full", "minimal" }` to the spec; any variants it
 leaves out follow in the default order.
