@@ -99,8 +99,8 @@ jobs:
   install-snippets:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: OWNER/nvim-install-snippets@v1
+      - uses: actions/checkout@v7
+      - uses: tytrdev/nvim-install-snippets@v1
 ```
 
 The action installs the pinned Neovim and caches it and the git mirrors. It

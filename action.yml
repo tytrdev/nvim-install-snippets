@@ -40,7 +40,7 @@ runs:
 
     - name: Cache Neovim
       id: nvim-cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ~/.local/share/nvim-install-snippets/nvim-${{ steps.pins.outputs.nvim }}
         key: nis-nvim-${{ runner.os }}-${{ runner.arch }}-${{ steps.pins.outputs.nvim }}
@@ -51,7 +51,7 @@ runs:
 
     - name: Cache git mirrors
       id: git-cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ~/.cache/nvim-install-snippets
         key: nis-git-${{ steps.pins.outputs.key }}
