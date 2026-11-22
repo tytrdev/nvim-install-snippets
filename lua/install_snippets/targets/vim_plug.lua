@@ -106,15 +106,21 @@ function M.finish(out)
     setup[#setup + 1] = line
   end
   if out.deferred then
-    lines[#lines + 1] = 'vim.api.nvim_create_autocmd("User", {'
-    lines[#lines + 1] = "  pattern = " .. gen.str(out.repo:match("/(.+)$")) .. ","
-    lines[#lines + 1] = "  once = true,"
-    lines[#lines + 1] = "  callback = function()"
-    for _, line in ipairs(shift(setup, 4)) do
+    -- vim-plug only defers plugins that have a plugin/ dir; Lua-only plugins
+    -- go on the runtimepath at startup and never fire the User event.
+    lines[#lines + 1] = "local function setup()"
+    for _, line in ipairs(shift(setup, 2)) do
       lines[#lines + 1] = line
     end
-    lines[#lines + 1] = "  end,"
-    lines[#lines + 1] = "})"
+    lines[#lines + 1] = "end"
+    lines[#lines + 1] = "-- vim-plug loads plugins without a plugin/ dir at startup, so set up now if possible"
+    lines[#lines + 1] = ("if pcall(require, %s) then"):format(gen.str(out.main))
+    lines[#lines + 1] = "  setup()"
+    lines[#lines + 1] = "else"
+    lines[#lines + 1] = ('  vim.api.nvim_create_autocmd("User", { pattern = %s, once = true, callback = setup })'):format(
+      gen.str(out.repo:match("/(.+)$"))
+    )
+    lines[#lines + 1] = "end"
   else
     for _, line in ipairs(setup) do
       lines[#lines + 1] = line

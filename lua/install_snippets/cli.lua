@@ -12,6 +12,7 @@ usage: nvim-install-snippets <command> [args]
 commands:
   generate [options]               write snippets into the README between the markers
   check [options]                  exit 1 if the README is out of date
+  verify [options]                 install each snippet under its pinned manager and check it loads
   print [spec] [target] [variant]  print snippets to stdout
 
 options:
@@ -19,6 +20,12 @@ options:
   --readme FILE  README to update (default: README.md)
   --lock FILE    manager versions for the compatibility line
                  (default: managers.lock next to this tool)
+
+verify options:
+  --plugin DIR   plugin source to install (default: the spec's directory)
+  --cache DIR    git mirror cache (default: $XDG_CACHE_HOME/nvim-install-snippets)
+  --only TARGET  verify one target
+  --keep 1       keep the run directory even when everything passes
 ]]
 
 local function fail(msg)
@@ -50,8 +57,11 @@ local function read(path)
   return text
 end
 
-local function parse_opts(args)
+local function parse_opts(args, extra)
   local opts = { spec = "install.spec.lua", readme = "README.md", lock = root .. "/managers.lock" }
+  for k, v in pairs(extra or {}) do
+    opts[k] = v
+  end
   local i = 1
   while i <= #args do
     local key = args[i]:match("^%-%-(%w+)$")
@@ -96,12 +106,35 @@ local function cmd_check(opts)
   end
 end
 
+local function cmd_verify(args)
+  local cache = (os.getenv("XDG_CACHE_HOME") or (os.getenv("HOME") .. "/.cache")) .. "/nvim-install-snippets"
+  local opts = parse_opts(args, { plugin = false, cache = cache, only = false, keep = false })
+  opts.spec = vim.fn.fnamemodify(opts.spec, ":p")
+  opts.plugin = vim.fn.fnamemodify(opts.plugin or vim.fs.dirname(opts.spec), ":p"):gsub("/$", "")
+  opts.cache = vim.fn.fnamemodify(opts.cache, ":p"):gsub("/$", "")
+  local r = require("install_snippets.verify").run(opts)
+  for _, job in ipairs(r.jobs) do
+    io.stdout:write(("%s  %-10s %-10s %6.0f ms\n"):format(job.ok and "ok  " or "FAIL", job.target, job.variant, job.ms))
+    for _, p in ipairs(job.problems) do
+      io.stdout:write("        ", p, "\n")
+    end
+  end
+  io.stdout:write(("\n%d/%d passed in %.0f ms (cache %.0f ms)\n"):format(#r.jobs - r.failed, #r.jobs, r.total_ms, r.cache_ms))
+  if r.failed > 0 then
+    fail("run directory kept for debugging: " .. r.run_dir)
+  elseif r.compat then
+    io.stdout:write(r.compat, "\n")
+  end
+end
+
 local command = arg[1]
 local ok, err = pcall(function()
   if command == "print" then
     cmd_print(arg[2], arg[3], arg[4])
   elseif command == "generate" then
     cmd_generate(parse_opts({ unpack(arg, 2) }))
+  elseif command == "verify" then
+    cmd_verify({ unpack(arg, 2) })
   elseif command == "check" then
     cmd_check(parse_opts({ unpack(arg, 2) }))
   elseif command == nil or command == "help" or command == "-h" or command == "--help" then

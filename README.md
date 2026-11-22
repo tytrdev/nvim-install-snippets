@@ -2,9 +2,8 @@
 
 Generates Neovim plugin-manager install snippets (lazy.nvim, vim.pack, vim-plug,
 mini.deps) from a declarative `install.spec.lua`. See [SPEC.md](SPEC.md) for the
-MVP spec. Status: all four emitters, README injection and `generate`/`check`
-work. CI verification (installing each snippet under the real manager) is not
-built yet.
+MVP spec. Status: all four emitters, README injection, `generate`/`check` and
+local `verify` work. The GitHub Action is not built yet.
 
 Pure Lua, run by headless Neovim (`nvim -l`). No other dependencies.
 
@@ -60,6 +59,37 @@ leaves out follow in the default order.
 
 Both take `--spec FILE`, `--readme FILE` and `--lock FILE`. Text outside the
 markers is never touched, and `generate` only writes when something changed.
+
+## Verify
+
+```sh
+nvim-install-snippets verify --plugin .   # or: make verify (runs the fixture)
+```
+
+For each target and variant, verify starts headless Neovim twice, with
+isolated XDG directories:
+
+1. **Install run:** the generated snippet plus the manager's install step
+   (`PlugInstall --sync` for vim-plug, draining `later()` for mini.deps).
+2. **Clean run:** a fresh start. It fires the spec's lazy triggers (events, then
+   ft, then cmd, then keys) until setup runs.
+
+A job passes when `require(main)` succeeds, `setup()` was called and did not
+throw, and the clean run printed no errors. Setup is detected by wrapping
+`require(main).setup` as soon as the module lands in `package.loaded`, so it
+works with any plugin and any manager's loader.
+
+Nothing touches the network on a warm run. A per-run gitconfig rewrites
+`https://github.com/` URLs to local remotes:
+
+- bare mirrors in the cache, for the managers pinned in `managers.lock` and for
+  the dependencies
+- a throwaway git repo of the plugin's current files, with any branch and tag
+  the spec asks for
+
+Snippets run exactly as generated, and a repo missing from the cache fails
+loudly instead of silently reaching the network. All jobs run in parallel. On
+the fixture, verify takes about 1.2 s warm and about 4 s cold.
 
 To preview without touching the README:
 

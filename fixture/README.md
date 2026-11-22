@@ -127,13 +127,15 @@ Plug 'example/fixture.nvim', { 'do': 'touch build.stamp', 'on': ['FixtureRun'], 
 call plug#end()
 
 lua << EOF
-vim.api.nvim_create_autocmd("User", {
-  pattern = "fixture.nvim",
-  once = true,
-  callback = function()
-    require("fixture").setup({})
-  end,
-})
+local function setup()
+  require("fixture").setup({})
+end
+-- vim-plug loads plugins without a plugin/ dir at startup, so set up now if possible
+if pcall(require, "fixture") then
+  setup()
+else
+  vim.api.nvim_create_autocmd("User", { pattern = "fixture.nvim", once = true, callback = setup })
+end
 EOF
 ```
 
@@ -148,23 +150,25 @@ Plug 'example/fixture.nvim', { 'branch': 'main', 'do': 'touch build.stamp', 'on'
 call plug#end()
 
 lua << EOF
-vim.api.nvim_create_autocmd("User", {
-  pattern = "fixture.nvim",
-  once = true,
-  callback = function()
-    require("fixture").setup({
-      enabled = true,
-      filetypes = { "lua", "vim" },
-      greeting = "hello",
-      level = 2,
-      ui = {
-        border = "rounded",
-        width = 0.5,
-      },
-    })
-    vim.g.fixture_config_ran = true
-  end,
-})
+local function setup()
+  require("fixture").setup({
+    enabled = true,
+    filetypes = { "lua", "vim" },
+    greeting = "hello",
+    level = 2,
+    ui = {
+      border = "rounded",
+      width = 0.5,
+    },
+  })
+  vim.g.fixture_config_ran = true
+end
+-- vim-plug loads plugins without a plugin/ dir at startup, so set up now if possible
+if pcall(require, "fixture") then
+  setup()
+else
+  vim.api.nvim_create_autocmd("User", { pattern = "fixture.nvim", once = true, callback = setup })
+end
 EOF
 ```
 
