@@ -226,7 +226,7 @@ end)
 
 </details>
 
-<sub>Verified against lazy.nvim v11.17.5, Neovim v0.12.6 (vim.pack), vim-plug 0.15.0, mini.deps v0.18.0.</sub>
+<sub>Verified against lazy.nvim v11.17.5, Neovim v0.12.7 (vim.pack), vim-plug 0.15.0, mini.deps v0.18.0.</sub>
 <!-- install:end -->
 
 ## License
